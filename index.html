@@ -24,6 +24,20 @@ textarea{width:100%;box-sizing:border-box;min-height:84px;padding:12px;font:inhe
 .lv.wrap{flex-wrap:wrap}.lv.wrap button{flex:1 1 28%}
 .lv button:disabled{opacity:.35;cursor:not-allowed}
 .big:disabled{opacity:.7;cursor:wait}
+[hidden]{display:none!important}
+.req{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.req b{color:var(--acc);font-size:1.05rem}
+.link{background:none;border:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer;padding:4px 0;margin-bottom:6px}
+.printer{height:28px;background:var(--ink);border-radius:14px 14px 4px 4px;position:relative;margin-top:10px}
+.printer::after{content:"";position:absolute;left:8%;right:8%;bottom:-2px;height:6px;background:var(--bg);border-radius:3px}
+.printer.run{animation:jig .12s linear infinite}
+@keyframes jig{50%{transform:translateY(1px)}}
+.feed{overflow:hidden;margin:0 7%}
+.paper{transform:translateY(-102%);transition:transform 2s steps(24,end)}
+.paper.on{transform:none}
+.rhead{text-align:center;font-family:"Courier New",monospace;font-size:.8rem;letter-spacing:.12em;padding:10px;background:var(--card);border:1px solid var(--line);border-bottom:2px dashed var(--line)}
+.paper .out{font-family:"Courier New",monospace;border-radius:0 0 6px 6px;border-top:0}
+@media (prefers-reduced-motion:reduce){.paper{transition:none}.printer.run{animation:none}}
 .lv.launch button{font-weight:bold;letter-spacing:.25em;padding:18px 4px;animation:blast 1s ease-in-out infinite}
 @keyframes blast{50%{filter:brightness(1.25);transform:scale(1.02)}}
 @media (prefers-reduced-motion:reduce){.lv.launch button{animation:none}}
@@ -39,17 +53,30 @@ textarea{width:100%;box-sizing:border-box;min-height:84px;padding:12px;font:inhe
 <main>
 <h1>The Word Decoder</h1>
 <p class="sub">Simple words in. Needlessly magnificent words out.</p>
+<button id="restart" class="link" hidden>↺ Start over</button>
+<section id="s1">
+<div class="lab">Step 1 of 3 · What do you want decoded?</div>
 <textarea id="in" placeholder="Type a word or short sentence, e.g. “I am hungry”" aria-label="Your text"></textarea>
 <div class="note" id="warn" style="color:var(--acc);margin:6px 0 0"></div>
-<div class="lab">Theme</div>
+<button id="done1" class="big go">Done</button>
+<button id="rnd" class="big">Surprise me with a random word</button>
+<button id="spec" class="big">✨ Special Requests ✨</button>
+<a id="req1" class="link" target="_blank" rel="noopener" style="display:inline-block" hidden>Missing a word? Request one</a>
+</section>
+<section id="s2" hidden>
+<div class="lab">Step 2 of 3 · Pick a theme</div>
 <div class="lv wrap" id="th">
 <button data-t="fancy" aria-pressed="true">Fancy</button>
-<button data-t="absurd" aria-pressed="false">Absurd</button>
+<button data-t="scientific" aria-pressed="false">Scientific</button>
 <button data-t="unhinged" aria-pressed="false">Unhinged</button>
 <button data-t="complicated" aria-pressed="false">Overly Complicated</button>
+<button data-t="professional" aria-pressed="false">Professional</button>
 <button data-t="quick" aria-pressed="false">Quick Generate</button>
 </div>
-<div class="lab">Intensity</div>
+<button id="done2" class="big go">Confirm</button>
+</section>
+<section id="s3" hidden>
+<div class="lab">Step 3 of 3 · How intense?</div>
 <div class="lv" id="lv">
 <button data-l="0" aria-pressed="false">25%</button>
 <button data-l="1" aria-pressed="true">50%</button>
@@ -58,9 +85,21 @@ textarea{width:100%;box-sizing:border-box;min-height:84px;padding:12px;font:inhe
 </div>
 <button id="unrep" class="big" aria-pressed="false">Absolutely Unrepeatable</button>
 <button id="go" class="big go">Decode</button>
-<div class="out empty" id="out">Your masterpiece will appear here.</div>
-<div class="row"><button id="copy">Copy</button><button id="rnd" class="alt">Random word</button></div>
+</section>
+<section id="s4" hidden>
+<div class="printer" id="pr"></div>
+<div class="feed"><div class="paper" id="paper"><div class="rhead">★ WORD DECODER ★<br>your order, as requested</div>
+<div class="out empty" id="out">Your masterpiece will appear here.</div></div></div>
+<div class="row" id="acts" hidden><button id="copy">Copy</button><button id="share" class="alt">Share</button><button id="restart2" class="alt">Decode more</button></div>
 <div class="note" id="note"></div>
+<a id="req2" class="link" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px" hidden>Missing a word? Request one</a>
+</section>
+<section id="s5" hidden>
+<div class="lab">✨ Special requests ✨</div>
+<div id="reqlist"></div>
+<a id="req3" class="link" target="_blank" rel="noopener" style="display:inline-block;margin:12px 0" hidden>Request your own word</a>
+<button id="back5" class="big">← Back</button>
+</section>
 <div class="note" id="count"></div>
 </main>
 <script>
@@ -620,14 +659,343 @@ trust:["rely upon","place faith in","entrust mine very soul to"],
 lie:["fib","fabricate","weave a tapestry of falsehood"],
 forgive:["pardon","absolve","grant mercy from my benevolent heart"]
 });
+;Object.assign(D,{
+sup:["greetings","what transpires","pray tell, what is the state of thy affairs"],
+lit:["exciting","exhilarating","ablaze with festive energy"],
+vibe:["mood","atmosphere","ambient spirit of the occasion"],
+mood:["disposition","emotional state","tempest of mine inner feelings"],
+chill:["relax","unwind","repose in serene tranquility"],
+savage:["ruthless","brutally bold","ferocious beyond mortal measure"],
+basic:["ordinary","unremarkable","plain as unseasoned porridge"],
+random:["arbitrary","unpredictable","chosen by the whims of chaos"],
+legit:["genuine","authentic","entirely and verifiably real"],
+obsessed:["fixated","devoted beyond reason","consumed by relentless fascination"],
+epic:["legendary","grand","a saga worthy of the bards"],
+fail:["flop","fall short","descend into magnificent failure"],
+tense:["strained","taut","wound tighter than a harpsichord string"],
+relieved:["comforted","freed from worry","washed over by a wave of deliverance"],
+disappointed:["let down","dismayed","crushed beneath the weight of dashed hopes"],
+surprised:["astonished","taken aback","knocked off mine foundations"],
+shocked:["stunned","thunderstruck","struck dumb by a bolt of disbelief"],
+amused:["entertained","tickled","delighted by comedic splendor"],
+upset:["distressed","troubled","unmoored by sorrow"],
+frustrated:["exasperated","thwarted","beset by the vexations of existence"],
+hopeful:["optimistic","cheerfully expectant","glowing with the ember of possibility"],
+overwhelmed:["swamped","inundated","drowning in a tidal wave of obligations"],
+comfortable:["cozy","snug","wrapped in the embrace of utter comfort"],
+peaceful:["tranquil","serene","at one with the stillness of the cosmos"],
+motivated:["driven","determined","fueled by the furnaces of ambition"],
+brilliant:["dazzling","ingenious","a beacon of unparalleled intellect"],
+weak:["feeble","frail","delicate as a dandelion in a hurricane"],
+strong:["mighty","robust","possessed of herculean might"],
+fierce:["intense","ferocious","savage as a cornered lion"],
+shiny:["gleaming","lustrous","glittering like a dragon hoard"],
+tiny:["miniature","minuscule","microscopic beyond reasonable perception"],
+huge:["enormous","colossal","of truly mountainous proportions"],
+ancient:["archaic","primeval","predating the dawn of recorded memory"],
+modern:["contemporary","up-to-date","of the latest era of innovation"],
+smelly:["odorous","malodorous","reeking with the pungency of a thousand cheeses"],
+sticky:["tacky","adhesive","clinging with relentless tenacity"],
+sharp:["keen","razor-edged","honed to a lethal precision"],
+apple:["fruit","orchard fruit","crisp orb of the orchard"],
+banana:["yellow fruit","curved tropical fruit","golden crescent of the tropics"],
+orange:["citrus","citrus fruit","sunlit sphere of citrus"],
+grapes:["berries","small vine fruits","clustered jewels of the vine"],
+carrot:["root vegetable","orange tuber","crunchy spear of the earth"],
+potato:["tuber","starchy tuber","humble spud of the soil"],
+tomato:["fruit of the vine","red fruit","scarlet orb of the garden"],
+onion:["bulb","layered bulb","tear-inducing orb of many layers"],
+steak:["beef cut","grilled beef","seared slab of bovine magnificence"],
+sausage:["link","cured meat","cylindrical marvel of seasoned meat"],
+noodles:["pasta","strands of dough","ribbons of wheat in broth"],
+sushi:["rice roll","raw fish roll","delicate bundle of oceanic delight"],
+popcorn:["snack kernels","puffed kernels","explosive clouds of buttery corn"],
+chips:["crisps","fried slices","salty crescents of crispy potato"],
+donut:["pastry ring","glazed ring","circular monument of fried dough"],
+pie:["tart","baked pastry","a crusted marvel of baking"],
+honey:["nectar","golden nectar","liquid sunshine harvested by bees"],
+butter:["spread","creamy spread","golden churned bounty of the dairy"],
+sugar:["sweetener","granulated sweetener","crystalline dust of sweetness"],
+ketchup:["tomato sauce","red condiment","crimson sauce of the fry"],
+lamp:["light","illumination device","glowing beacon of the corner"],
+clock:["timepiece","time-keeping device","tireless sentinel of the passing hours"],
+tv:["television","viewing apparatus","glowing altar of entertainment"],
+remote:["controller","handheld controller","wand of the living room"],
+fridge:["refrigerator","cooling cabinet","frosty vault of leftovers"],
+oven:["stove","baking chamber","fiery cavern of culinary alchemy"],
+plate:["dish","dining platter","round canvas of the meal"],
+cup:["mug","drinking vessel","humble chalice of refreshment"],
+fork:["utensil","tined utensil","three-pronged ambassador of dining"],
+knife:["blade","cutting implement","gleaming sliver of slicing"],
+spoon:["utensil","scooping utensil","rounded ladle of the dining table"],
+bottle:["flask","glass vessel","slender container of liquid"],
+box:["carton","square container","cubic repository of contents"],
+trash:["garbage","refuse","discarded detritus of the household"],
+broom:["sweeper","sweeping instrument","bristled wand of cleanliness"],
+soap:["cleanser","cleansing bar","slippery champion of hygiene"],
+towel:["drying cloth","absorbent cloth","fluffy cloak of the freshly bathed"],
+umbrella:["rain shield","canopy of protection","portable roof against the heavens"],
+doctor:["physician","medical practitioner","healer of the human frame"],
+nurse:["caregiver","medical attendant","angel of the hospital corridors"],
+police:["law enforcement","guardians of order","upholders of the sacred law"],
+lawyer:["attorney","counsel at law","wielder of the written statute"],
+chef:["cook","culinary artist","maestro of the kitchen"],
+engineer:["builder","technical designer","architect of mechanisms"],
+artist:["creator","creative mind","sculptor of imagination"],
+driver:["motorist","operator of vehicles","commander of the road"],
+farmer:["agriculturalist","tiller of fields","steward of the soil"],
+cashier:["clerk","checkout attendant","guardian of the register"],
+soccer:["football","association football","the beautiful game of the field"],
+basketball:["hoops","court sport","aerial ballet of the hardwood"],
+football:["gridiron","pigskin sport","clash of titans upon the gridiron"],
+baseball:["ballgame","diamond sport","pastoral contest of bat and ball"],
+race:["contest","speed trial","a dash toward immortal glory"],
+workout:["exercise","physical regimen","sweaty ritual of self-improvement"],
+yoga:["stretching","meditative stretching","serene contortion of body and spirit"],
+camping:["outdoor stay","tent adventure","retreat into the embrace of nature"],
+hiking:["trekking","trail walking","pilgrimage upon the mountain path"],
+math:["mathematics","numerical science","the sacred language of numbers"],
+science:["scientific study","study of nature","pursuit of cosmic truths"],
+history:["the past","chronicle of ages","the grand record of ages past"],
+english:["language arts","literary study","study of the written tongue"],
+recess:["break","playground interval","blessed intermission of freedom"],
+christmas:["holiday","yuletide","festival of lights and gifts"],
+halloween:["spooky holiday","hallowed eve","night of costumes and candy"],
+summer:["warm season","sunlit season","glorious reign of the sun"],
+winter:["cold season","frozen season","icy kingdom of the long dark"],
+spring:["blooming season","season of renewal","awakening of the frozen earth"],
+monday:["first workday","start of the week","the dreaded dawn of the work week"],
+friday:["end of the week","freedom day","joyous threshold of the weekend"],
+fly:["soar","take to the skies","ascend upon the winds"],
+sing:["vocalize","serenade","unleash a melodic aria"],
+shop:["browse","patronize merchants","embark on a commercial pilgrimage"],
+open:["unseal","throw wide","unveil with theatrical flourish"],
+close:["seal","secure","shutter with finality"],
+draw:["sketch","illustrate","summon forth with the pencil"],
+paint:["color","adorn with pigment","splash with the brush of creation"],
+check:["inspect","examine","scrutinize with great care"],
+count:["tally","enumerate","compute with painstaking precision"],
+search:["seek","hunt","scour the land in earnest pursuit"],
+save:["preserve","rescue","deliver from the jaws of loss"],
+delete:["erase","remove","banish into the digital void"],
+download:["retrieve","transfer","summon from the vastness of the cloud"],
+click:["press","tap","strike the sacred button"],
+push:["shove","propel","thrust with herculean force"],
+pull:["tug","draw forth","drag with mighty resolve"],
+carry:["transport","bear","shoulder the weight of the world"],
+bring:["fetch","deliver","convey unto thee"],
+throw:["hurl","fling","launch with tremendous gusto"],
+catch:["seize","apprehend","ensnare in a net of fate"],
+wash:["cleanse","purify","subject to a ritual of purification"],
+post:["publish","proclaim online","cast into the digital void"],
+quickly:["swiftly","with great speed","at a velocity to shame the wind"],
+slowly:["gradually","at a leisurely pace","with the unhurried tread of a glacier"],
+suddenly:["abruptly","without warning","in a moment of shocking abruptness"],
+finally:["at last","after much delay","after an age of anticipation"],
+sunny:["bright","radiantly clear","bathed in the golden glow of the sun"],
+rainy:["wet","drenched","soaked by the weeping heavens"],
+cloudy:["overcast","gray-skied","shrouded beneath a blanket of vapor"],
+windy:["breezy","gale-swept","buffeted by invisible titans"],
+red:["crimson","scarlet","the hue of a thousand roses"],
+blue:["azure","cerulean","the hue of the infinite heavens"],
+green:["emerald","verdant","the hue of ancient forests"],
+yellow:["golden","saffron","the hue of a molten sun"],
+black:["ebony","obsidian","the color of the abyss"],
+white:["ivory","snowy","pure as untouched snow"],
+purple:["violet","royal violet","the imperial hue of kings"],
+pink:["rosy","blushing","the hue of a blushing dawn"],
+grandma:["grandmother","venerable grandmother","matriarch of the family tree"],
+grandpa:["grandfather","venerable grandfather","patriarch of the family tree"],
+uncle:["relative","paternal relation","esteemed relation of the family"],
+aunt:["relative","maternal relation","esteemed relation of the family"],
+cousin:["relative","extended kin","branch of the sprawling family tree"],
+neighbor:["resident","nearby dweller","dweller of the adjoining abode"],
+stranger:["unknown person","unfamiliar person","an enigmatic soul of no acquaintance"],
+cash:["currency","paper tender","crisp parchment of fortune"],
+gas:["fuel","petrol","liquid sustenance of the automobile"],
+traffic:["congestion","vehicular gridlock","a river of stalled chariots"],
+news:["tidings","current events","chronicle of present happenings"],
+wedding:["marriage ceremony","matrimonial celebration","grand ceremony of eternal union"],
+lmao:["I am laughing greatly","I am convulsed with laughter","I am overtaken by uncontrollable mirth"],
+smh:["I am disappointed","I shake my head","I wag my head in solemn despair"],
+fyi:["for your information","for your enlightenment","for the enrichment of thy knowledge"],
+asap:["immediately","with utmost urgency","at the very speed of light"]
+});
+;Object.assign(D,{
+tuesday:["second workday","day after Monday","the unremarkable second day of the work week"],
+wednesday:["midweek","hump day","the precarious midpoint of the work week"],
+thursday:["almost Friday","the penultimate workday","the final hurdle before the weekend"],
+saturday:["weekend day","day of leisure","the golden first day of freedom"],
+sunday:["day of rest","final weekend day","the melancholy twilight of the weekend"],
+midnight:["twelve at night","the witching hour","the stroke of the darkest hour"],
+noon:["midday","high noon","the zenith of the sun"],
+evening:["dusk","twilight hours","the gentle descent of the day"],
+afternoon:["post-noon","midday stretch","the lazy middle of the day"],
+dawn:["daybreak","first light","the golden awakening of the horizon"],
+sunset:["dusk","twilight glow","the fiery farewell of the sun"],
+forest:["woods","wooded wilderness","a sprawling kingdom of ancient trees"],
+desert:["wasteland","arid expanse","a sea of scorching sand"],
+island:["isle","isolated landmass","a speck of land adrift in the sea"],
+lake:["pond","freshwater basin","a mirror of still water"],
+jungle:["rainforest","tropical wilderness","a tangled labyrinth of vines and wonder"],
+cave:["cavern","underground hollow","a shadowy grotto beneath the earth"],
+farm:["ranch","agricultural estate","a pastoral kingdom of crops and critters"],
+garden:["yard","cultivated plot","a verdant sanctuary of blooms"],
+bridge:["crossing","spanning structure","an arch of engineering over the divide"],
+street:["avenue","urban thoroughfare","a paved artery of the city"],
+zoo:["menagerie","animal park","a kingdom of caged marvels"],
+museum:["gallery","hall of exhibits","a temple of preserved wonders"],
+theater:["playhouse","hall of performance","a grand stage of dramatic wonder"],
+bakery:["pastry shop","bread emporium","a fragrant sanctuary of baked delights"],
+pharmacy:["drugstore","apothecary","a dispensary of remedies"],
+bank:["lender","financial institution","a vault of monetary mysteries"],
+hotel:["inn","lodging house","a palace of temporary slumber"],
+apartment:["flat","residential unit","a stacked dwelling in the sky"],
+basement:["cellar","underground level","the dim subterranean depths of the home"],
+garage:["car shed","vehicle shelter","a sanctuary for the horseless chariot"],
+backyard:["garden","rear yard","a private realm behind the dwelling"],
+plane:["airplane","flying machine","a metallic bird of the heavens"],
+boat:["vessel","watercraft","a floating chariot of the seas"],
+truck:["lorry","heavy vehicle","a rumbling leviathan of the roads"],
+motorcycle:["motorbike","two-wheeled machine","a roaring steed of steel and thunder"],
+taxi:["cab","hired car","a hired chariot of the city streets"],
+helmet:["headgear","protective headgear","a domed fortress for the skull"],
+keyboard:["typing board","input device","an array of clacking keys of destiny"],
+headphones:["earphones","audio headgear","twin cushions of private symphony"],
+speaker:["loudspeaker","sound projector","a booming oracle of audio"],
+message:["note","missive","a digital scroll of communication"],
+account:["profile","registered profile","a digital identity of record"],
+file:["document","stored document","a parcel of digital information"],
+update:["revision","new version","a fresh iteration of improvement"],
+error:["mistake","malfunction","a glitch in the grand machinery"],
+link:["connection","web address","a digital thread to another realm"],
+notification:["alert","digital alert","a summoning chime from the device"],
+lend:["loan","grant temporarily","bestow upon thee for a time"],
+sell:["vend","offer for purchase","trade my wares for coin"],
+teach:["instruct","educate","impart the sacred knowledge"],
+listen:["hear attentively","pay heed","lend mine ears with great attention"],
+speak:["talk","converse","address the assembly"],
+smell:["sniff","detect an aroma","inhale the fragrance of the air"],
+taste:["sample","savor","experience upon the palate"],
+touch:["feel","lay a hand upon","make gentle contact with"],
+hold:["grasp","clutch","cradle in mine arms"],
+drop:["release","let fall","surrender to the force of gravity"],
+lift:["raise","hoist","heave aloft with mighty effort"],
+cut:["slice","sever","divide with a decisive stroke"],
+tear:["rip","rend","rip asunder with force"],
+fold:["crease","bend over","fold with meticulous precision"],
+tie:["bind","knot","secure with a knot of destiny"],
+hire:["employ","engage","recruit to the cause"],
+quit:["resign","abandon","depart with a grand gesture"],
+order:["request","place a request for","summon from the kitchen"],
+serve:["provide","dish out","present with great flourish"],
+cancel:["call off","annul","revoke with finality"],
+hurt:["ache","wound","suffer a pang of agony"],
+heal:["recover","mend","be restored to vigor"],
+record:["capture","document","preserve for posterity"],
+plain:["simple","unadorned","plain as a bare wall"],
+rare:["scarce","uncommon","scarce as a dragon sighting"],
+common:["usual","ordinary","as plentiful as grains of sand"],
+cruel:["harsh","merciless","devoid of all compassion"],
+fair:["just","equitable","balanced upon the scales of justice"],
+fake:["counterfeit","spurious","a forgery of staggering audacity"],
+real:["genuine","authentic","verifiably and unquestionably authentic"],
+true:["factual","veritable","as true as the north star"],
+false:["untrue","fraudulent","a fabrication of epic proportions"],
+right:["correct","entirely accurate","the very pinnacle of correctness"],
+wet:["damp","thoroughly saturated","drenched like a sunken galleon"],
+dry:["arid","parched","dry as the sands of the Sahara"],
+awful:["dreadful","atrocious","a calamity of epic proportions"],
+lovely:["charming","delightful","a vision of enchanting grace"],
+nasty:["unpleasant","vile","a repugnant affront to decency"],
+gorgeous:["stunning","breathtaking","a masterpiece of ethereal beauty"],
+delightful:["charming","utterly delightful","a joy beyond mortal reckoning"],
+horrible:["dreadful","appalling","a nightmare of unspeakable proportions"],
+mysterious:["enigmatic","shrouded in secrecy","a riddle veiled in shadow"],
+obvious:["clear","plainly evident","blindingly apparent to all"],
+impossible:["unachievable","beyond possibility","beyond the grasp of mortal ability"],
+possible:["feasible","within the realm of reason","achievable by determined mortals"],
+useless:["futile","utterly without purpose","as helpful as a chocolate teapot"],
+useful:["handy","of great utility","a boon of immeasurable usefulness"],
+powerful:["mighty","immensely potent","possessing the force of a thousand storms"],
+careful:["cautious","meticulously vigilant","vigilant as a sentry at midnight"],
+unlucky:["ill-fated","cursed by misfortune","pursued by the shadow of bad fortune"],
+healthy:["fit","in robust condition","glowing with vigor and vitality"],
+dizzy:["lightheaded","spinning","adrift in a whirling sea of confusion"],
+dumb:["foolish","lacking sense","devoid of the faintest glimmer of reason"],
+sweaty:["perspiring","drenched in perspiration","glistening like a marathon runner"],
+itchy:["irritated","maddeningly prickly","tormented by an unreachable scratch"],
+dream:["vision","slumbering fantasy","a tapestry woven in the realm of sleep"],
+nightmare:["bad dream","horror of the night","a terror from the depths of slumber"],
+adventure:["quest","exciting expedition","a grand odyssey of daring"],
+mistake:["error","blunder","a monumental misstep of historic proportions"],
+accident:["mishap","unfortunate incident","a catastrophe of cosmic coincidence"],
+surprise:["shock","unexpected event","a bolt of astonishing revelation"],
+memory:["recollection","cherished remembrance","a fragment preserved in the archives of the mind"],
+habit:["routine","ingrained custom","a ritual carved into mine very being"],
+hobby:["pastime","passionate pursuit","a cherished diversion of mine leisure"],
+talent:["gift","natural aptitude","a divine spark of exceptional skill"],
+rule:["regulation","binding principle","a commandment etched in stone"],
+prize:["reward","coveted award","a glittering bounty of triumph"],
+trophy:["award","gleaming award","a gleaming monument of victory"],
+crowd:["throng","teeming mass","a roaring sea of humanity"],
+button:["switch","pressable control","a small round gateway of command"],
+rope:["cord","braided cord","a twisted tether of fibers"],
+ladder:["steps","climbing apparatus","a rung-laden stairway to the heights"],
+paper:["sheet","leaf of pulp","a blank parchment of potential"],
+pen:["writing tool","ink instrument","a slender wand of ink"],
+notebook:["journal","bound pages","a portable archive of thoughts"],
+backpack:["rucksack","shoulder satchel","a burdensome vault on the spine"],
+desk:["workstation","writing table","a wooden altar of productivity"],
+teenager:["adolescent","youth","a being in the tumultuous transit of youth"],
+adult:["grown-up","mature individual","a veteran of the long road of years"],
+child:["youngster","small human","a pint-sized adventurer"],
+roommate:["housemate","fellow tenant","a cohabitant of mine dwelling"],
+customer:["patron","valued patron","a coin-bearing visitor to the establishment"],
+waiter:["server","table attendant","a herald of the menu and bearer of dishes"],
+guest:["visitor","honored visitor","a welcomed wanderer at mine door"],
+enemy:["foe","adversary","a nemesis of legendary enmity"],
+hero:["champion","valiant champion","a luminary of unmatched valor"],
+king:["monarch","sovereign ruler","a crowned ruler of the realm"],
+queen:["monarch","sovereign ruler","a crowned empress of the realm"],
+lemon:["citrus fruit","sour citrus","a sunny orb of puckering tartness"],
+peach:["stone fruit","fuzzy stone fruit","a velvety jewel of summer"],
+cherry:["small fruit","red stone fruit","a crimson gem on a slender stem"],
+pumpkin:["gourd","orange gourd","a plump orange orb of autumn"],
+mushroom:["fungus","forest fungus","a capped marvel of the forest floor"],
+garlic:["bulb","pungent bulb","an aromatic bulb of potent flavor"],
+hotdog:["frankfurter","sausage in a bun","a sausage nestled in a soft bun"],
+waffle:["griddle cake","grid-patterned cake","a golden latticed marvel of the griddle"],
+pancake:["flapjack","griddle cake","a round golden disc of syrupy glory"],
+burrito:["wrapped tortilla","filled tortilla","a cylindrical marvel of wrapped delight"],
+yogurt:["cultured dairy","creamy dairy","a tangy cream of fermented milk"],
+smoothie:["blended drink","fruit blend","a frosted potion of pulverized fruit"],
+lemonade:["citrus drink","sweet citrus beverage","a sunny elixir of tart refreshment"],
+bagel:["bread ring","chewy bread ring","a dense circle of baked delight"],
+toast:["browned bread","crispy bread","bread transformed by fire into golden crunch"],
+oops:["pardon me","an unfortunate blunder","a most regrettable incident"],
+ouch:["that stings","a pang of pain","a sharp agony upon my person"],
+yay:["hooray","huzzah","a joyous cry of celebration"],
+ew:["how repulsive","revolting","a deeply distasteful sight"]
+});
 // Sentence flourishes for the highest levels
 const OPEN=["Hark! ","Pray, attend: ","Know ye this: ","It is with great gravitas that I declare: "];
 const CLOSE=[" Thus it is written."," Let it be known throughout the land."," I rest my case."," Verily."];
+// Paste your word-request form link between the quotes:
+const REQUEST_URL="https://docs.google.com/forms/d/e/1FAIpQLSdQCmEHerk83QtT38D42tnzmfvdmWkgdOdmjwVUcyHGyABs2g/viewform";
+// Special requests shown on the Special Requests page. Format: ["word","answer"],
+const REQS=[];
+// Analytics: paste your GoatCounter code between the quotes (the part before .goatcounter.com).
+const GOATCOUNTER_CODE="";
+// Set to true to also count single words people type that are NOT in the word magazine.
+const TRACK_UNKNOWN=false;
+if(GOATCOUNTER_CODE){const s=document.createElement("script");s.async=true;s.dataset.goatcounter="https://"+GOATCOUNTER_CODE+".goatcounter.com/count";s.src="https://gc.zgo.at/count.js";document.head.appendChild(s)}
 const $=id=>document.getElementById(id);
 let lvl=1,theme="fancy",unrep=false;
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 const PRE={
- absurd:["","verily ","a veritable ","the legendary and cosmically ordained "],
+ scientific:["","technically ","scientifically ","clinically and peer-reviewedly "],
+ professional:["","strategically ","proactively leveraging ","synergistically operationalizing "],
  complicated:["","in the manner of ","with regard to the phenomenon of ","pursuant to the heretofore aforementioned conceptual framework of "],
 };
 const TAG=[" (I weep)"," (the heavens trembled)"," (no further questions)"," (behold!)"," (and lo, it was so)"];
@@ -635,12 +1003,26 @@ const QOPEN=["Ahem. ","Allow me to say: ","Behold: ","Brace yourself: "];
 const QEND=[" 🎩"," ✨"," 🫡"," (said with great dignity)"," — I stand by this."," 🧐"];
 function build(e,w,l){
  if(theme==="quick")return e[0].toLowerCase()===w?e[0]:l===0?e[0]:(e[3]||(e[1].split(" ").length<=3?e[1]:e[0]));
- if(e[0].toLowerCase()===w)return e[Math.min(l,2)];
- let b=l<3?e[l]:l===3?e[1]+", nay, "+e[2]:e[0]+", nay, "+e[1]+", nay, nay, "+e[2]+", and, in the grandest sense, "+e[1];
- if(PRE[theme]){const p=PRE[theme];b=(l===4?p[2]+p[3]:p[l])+b}
- if(theme==="unhinged"&&(l===4||Math.random()<[.25,.5,.75,1][l]))b+=pick(TAG)+(l===4?pick(TAG):"");
+ if(e[0].toLowerCase()===w)return e[0];
+ let b=[e[0],e[0],e[1],e[2],e[0]+", "+e[1]+", and "+e[2]][l];
+ if(PRE[theme])b=PRE[theme][[0,0,1,2,3][l]]+b;
+ if(theme==="unhinged"&&Math.random()<[.1,.25,.5,.75,1][l])b+=pick(TAG);
  return b;
 }
+const FR={
+ fancy:[["It is my solemn professional duty to inform you that ","Respectfully submitted."],["Pursuant to extensive deliberation, I hereby declare: ","I thank you for your time and consideration."]],
+ absurd:[["Per a peer-reviewed longitudinal study (n=1), it is empirically established that ","(p < 0.05)"],["Researchers at the Institute of Unnecessary Studies have confirmed that ","Further funding is pending."]],
+ unhinged:[["Know this, for the heavens themselves are witness: ","I have said what I have said."],["Let the record show, and let the gods weep: ","Thus it is written."]],
+ complicated:[["Circling back to the aforementioned deliverable, ","Kindly advise at your earliest convenience."],["Per my last email, and in alignment with our key stakeholders, ","Let us take this offline."]]
+};
+Object.assign(FR,{
+ fancy:[["Esteemed colleagues, gathered scholars, and one confused pigeon: ","I rest my case, and the pigeon agrees."],["Having consulted three owls and a thesaurus, I now declare that ","The owls have signed off on this."],["By the authority vested in me by absolutely no one, I proclaim that ","This decree is non-binding but emotionally accurate."]],
+ scientific:[["Breaking news: a study of one (1) person has found that ","Results were not replicated, because nobody dared."],["Dr. Reginald Fumblebottom, PhD in Applied Nonsense, has confirmed that ","(confidence interval: vibes)"],["After 47 years of rigorous and completely fictional research, scientists agree that ","The findings are not peer-reviewed, but they are peer-pressured."]],
+ unhinged:[["The prophecy foretold it, and the prophecy was correct: ","I have not blinked in nine minutes."],["I have seen the future, and in it ","Please do not ask how I know."],["Listen closely, for the walls have ears and they, too, are involved: ","That is all. Goodbye. (I am fine. Everything is fine.)"]],
+ complicated:[["Notwithstanding the foregoing, and pursuant to subsection 12(b) of the Act, ","This clause survives termination."],["Be it known, per Form 27-B (filed in triplicate), that ","Please file under Miscellaneous Dread."],["After a lengthy review by the Committee on Committees, ","The committee will now form a subcommittee."]],
+ professional:[["Speaking as a thought leader with 10,000 LinkedIn followers, ","Agree? Like and subscribe."],["Our Q3 strategic roadmap is crystal clear: ","Let us circle back after lunch."],["Disrupting the industry from my cubicle, ","Please endorse me for this skill on LinkedIn."]]
+});
+function frame(s,t){const f=pick(FR[theme]||FR.fancy);return f[0]+s.replace(/[.!?\s]+$/,"")+". "+f[1]+" [Translation for the peasantry: “"+t+"”]"}
 function find(w){
  if(D[w])return D[w];
  for(const s of ["s","es","ed","d","ing","ly"]){
@@ -654,7 +1036,7 @@ function fancify(t,l){
   total++;
   const e=find(w.toLowerCase());
   if(!e)return w;
-  known++;
+  known++;if(l===0&&theme!=="quick"&&known>1&&Math.random()<.5)return w;
   let r=build(e,w.toLowerCase(),l);
   if(w[0]===w[0].toUpperCase()&&w.length>1||w==="I"&&false)r=r[0].toUpperCase()+r.slice(1);
   return r;
@@ -665,14 +1047,14 @@ function run(){
  const t=$("in").value.trim();
  const o=$("out");
  if(!t){o.textContent="Your masterpiece will appear here.";o.className="out empty";$("note").textContent="";return}
- const L=unrep?4:lvl;const r=fancify(t,L);
+ const L=unrep?4:lvl;const r=fancify(t,L);trackWords(t);
  let s=r.out;if(theme==="quick")s=s.replace(/\b(am|is|are) ~/gi,"").replace(/~/g,"");
- if(theme!=="quick"&&L>=2&&r.known>0&&t.split(/\s+/).length>1)s=(L===4?pick(OPEN)+pick(OPEN):pick(OPEN))+s+(L===4?pick(CLOSE)+pick(CLOSE):pick(CLOSE));
+ 
  o.textContent=s;o.className="out";
  $("note").textContent=r.known===0?"I don’t know any of those words yet. Try simpler ones like “happy” or “hungry”.":
   (r.known<r.total?"Words I don’t know yet are left as they were.":"");
 }
-$("count").textContent="Word magazine: "+Object.keys(D).length+" words and growing";
+$("count").textContent="Word Decoder v1.2 · Word magazine: "+Object.keys(D).length+" words and growing"+(GOATCOUNTER_CODE?" · Anonymous visit and word counts help pick new words.":"");
 $("rnd").addEventListener("click",()=>{const k=Object.keys(D).filter(w=>w.length>3);$("in").value=pick(k);run()});
 const STOP=new Set("a an and or but of in on at for it its this that with we he she they me be are do can if so as by was will not just up out".split(" "));
 function chk(){
@@ -680,6 +1062,11 @@ function chk(){
  $("warn").textContent=ws.some(w=>!find(w)&&!STOP.has(w))?"Contains words that are not in word magazine":"";
 }
 $("in").addEventListener("input",chk);
+function track(p){try{if(GOATCOUNTER_CODE&&window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:p,title:p,event:true})}catch(e){}}
+function trackWords(t){
+ const ws=(t.toLowerCase().match(/[a-z]+/g)||[]).slice(0,12);
+ ws.forEach(w=>{if(STOP.has(w))return;if(find(w))track("word/"+w);else if(TRACK_UNKNOWN&&ws.length===1&&w.length<=20)track("unknown/"+w)});
+}
 let full="",typing=false;
 function typeOut(done){
  const o=$("out");
@@ -692,16 +1079,53 @@ function typeOut(done){
   if(i>=full.length){clearInterval(t);typing=false;done()}
  },28);
 }
-let busy=false;
+let busy=false,tok=0;
+["req1","req2","req3"].forEach(id=>{if(REQUEST_URL){$(id).href=REQUEST_URL;$(id).hidden=false}});
+function renderReqs(){
+ const L=$("reqlist");L.textContent="";
+ if(!REQS.length){const p=document.createElement("div");p.className="note";p.textContent="Nothing here yet. Be the first to request a word!";L.appendChild(p);return}
+ REQS.forEach(([w,a])=>{const c=document.createElement("div");c.className="req";const h=document.createElement("b");h.textContent=w;const d=document.createElement("div");d.textContent=a;c.append(h,d);L.appendChild(c)});
+}
+$("spec").addEventListener("click",()=>{renderReqs();show(4)});
+$("back5").addEventListener("click",()=>show(0));
+const S=["s1","s2","s3","s4","s5"];
+function show(n){S.forEach((id,i)=>$(id).hidden=i!==n);$("restart").hidden=n===0||n===4;scrollTo(0,0)}
+function restart(){
+ tok++;if(!typing){busy=false;$("go").disabled=false;$("go").textContent="Decode"}
+ $("paper").classList.remove("on");$("pr").classList.remove("run");$("acts").hidden=true;show(0);
+}
+$("restart").addEventListener("click",restart);
+$("restart2").addEventListener("click",()=>{
+ restart();$("in").value="";chk();
+ $("out").className="out empty";$("out").textContent="Your masterpiece will appear here.";$("note").textContent="";
+ $("in").focus();
+});
+$("done1").addEventListener("click",()=>{
+ if(!$("in").value.trim()){$("warn").textContent="Type something first";return}
+ show(1);
+});
+$("done2").addEventListener("click",()=>show(2));
+$("go").addEventListener("click",()=>{
+ if(busy||!$("in").value.trim())return;
+ $("acts").hidden=true;$("pr").classList.add("run");
+ const p=$("paper");p.classList.remove("on");void p.offsetWidth;p.classList.add("on");
+ show(3);
+});
+$("share").addEventListener("click",async()=>{
+ if(typing||$("out").classList.contains("empty"))return;
+ const txt=$("out").textContent;
+ if(navigator.share){try{await navigator.share({text:txt})}catch(e){if(e.name!=="AbortError")$("copy").click()}}
+ else $("copy").click();
+});
 const MSG=["Consulting the ancient lexicons…","Counting every syllable…","Polishing the pomposity…","Summoning extra adjectives…","Almost there, truly…"];
 $("go").addEventListener("click",()=>{
  if(busy)return;
  if(!$("in").value.trim()){run();return}
- busy=true;const g=$("go"),o=$("out");let i=0;
+ busy=true;const my=tok,g=$("go"),o=$("out");let i=0;
  g.disabled=true;g.textContent="Decoding…";
  o.className="out empty";o.textContent=MSG[0];$("note").textContent="";
- const t=setInterval(()=>{i=(i+1)%MSG.length;o.textContent=MSG[i]},450);
- setTimeout(()=>{clearInterval(t);run();typeOut(()=>{g.disabled=false;g.textContent="Decode";busy=false})},1800);
+ const t=setInterval(()=>{if(my!==tok){clearInterval(t);return}i=(i+1)%MSG.length;o.textContent=MSG[i]},450);
+ setTimeout(()=>{clearInterval(t);if(my!==tok)return;run();typeOut(()=>{g.disabled=false;g.textContent="Decode";busy=false;$("acts").hidden=false;$("pr").classList.remove("run")})},1800);
 });
 function grp(q,fn){document.querySelectorAll(q+" button").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll(q+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));fn(b)}))}
@@ -713,6 +1137,7 @@ $("unrep").addEventListener("click",()=>{
  if(unrep){prevL=lvl;lvl=3}else lvl=prevL;
  document.querySelectorAll("#lv button").forEach(x=>{x.setAttribute("aria-pressed",+x.dataset.l===lvl);x.hidden=unrep&&x.dataset.l!=="3"});
  $("lv").classList.toggle("launch",unrep);
+ document.querySelector('#lv button[data-l="3"]').textContent=unrep?"MAXIMUM POWER":"100%";
 });
 $("copy").addEventListener("click",async()=>{
  const t=$("out");

@@ -985,10 +985,11 @@ const CLOSE=[" Thus it is written."," Let it be known throughout the land."," I 
 const REQUEST_URL="https://docs.google.com/forms/d/e/1FAIpQLSdQCmEHerk83QtT38D42tnzmfvdmWkgdOdmjwVUcyHGyABs2g/viewform";
 // Special requests shown on the Special Requests page. Format: ["word","answer"],
 const REQS=[];
-// Analytics (Umami Cloud, free plan): paste your Website ID between the quotes.
-const UMAMI_ID="<script defer src="https://cloud.umami.is/script.js" data-website-id="099a30c4-06d5-473c-9f6d-eac78352abb1"></script>";
+// Analytics (Umami Cloud, free plan). Paste ONLY the Website ID between the quotes (letters, numbers and dashes).
+// Do NOT paste the whole tracking code snippet from Umami. That breaks the page.
+const UMAMI_ID="";
 // Set to true to also count single words people type that are NOT in the word magazine.
-const TRACK_UNKNOWN=true;
+const TRACK_UNKNOWN=false;
 if(UMAMI_ID){const s=document.createElement("script");s.defer=true;s.src="https://cloud.umami.is/script.js";s.setAttribute("data-website-id",UMAMI_ID);document.head.appendChild(s)}
 const $=id=>document.getElementById(id);
 let lvl=1,theme="fancy",unrep=false;

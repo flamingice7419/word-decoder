@@ -985,11 +985,11 @@ const CLOSE=[" Thus it is written."," Let it be known throughout the land."," I 
 const REQUEST_URL="https://docs.google.com/forms/d/e/1FAIpQLSdQCmEHerk83QtT38D42tnzmfvdmWkgdOdmjwVUcyHGyABs2g/viewform";
 // Special requests shown on the Special Requests page. Format: ["word","answer"],
 const REQS=[];
-// Analytics: paste your GoatCounter code between the quotes (the part before .goatcounter.com).
-const GOATCOUNTER_CODE="";
+// Analytics (Umami Cloud, free plan): paste your Website ID between the quotes.
+const UMAMI_ID="";
 // Set to true to also count single words people type that are NOT in the word magazine.
 const TRACK_UNKNOWN=false;
-if(GOATCOUNTER_CODE){const s=document.createElement("script");s.async=true;s.dataset.goatcounter="https://"+GOATCOUNTER_CODE+".goatcounter.com/count";s.src="https://gc.zgo.at/count.js";document.head.appendChild(s)}
+if(UMAMI_ID){const s=document.createElement("script");s.defer=true;s.src="https://cloud.umami.is/script.js";s.setAttribute("data-website-id",UMAMI_ID);document.head.appendChild(s)}
 const $=id=>document.getElementById(id);
 let lvl=1,theme="fancy",unrep=false;
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
@@ -1054,7 +1054,7 @@ function run(){
  $("note").textContent=r.known===0?"I don’t know any of those words yet. Try simpler ones like “happy” or “hungry”.":
   (r.known<r.total?"Words I don’t know yet are left as they were.":"");
 }
-$("count").textContent="Word Decoder v1.2 · Word magazine: "+Object.keys(D).length+" words and growing"+(GOATCOUNTER_CODE?" · Anonymous visit and word counts help pick new words.":"");
+$("count").textContent="Word Decoder v1.2 · Word magazine: "+Object.keys(D).length+" words and growing"+(UMAMI_ID?" · Anonymous visit and word counts help pick new words.":"");
 $("rnd").addEventListener("click",()=>{const k=Object.keys(D).filter(w=>w.length>3);$("in").value=pick(k);run()});
 const STOP=new Set("a an and or but of in on at for it its this that with we he she they me be are do can if so as by was will not just up out".split(" "));
 function chk(){
@@ -1062,10 +1062,10 @@ function chk(){
  $("warn").textContent=ws.some(w=>!find(w)&&!STOP.has(w))?"Contains words that are not in word magazine":"";
 }
 $("in").addEventListener("input",chk);
-function track(p){try{if(GOATCOUNTER_CODE&&window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:p,title:p,event:true})}catch(e){}}
+function track(n,w){try{if(UMAMI_ID&&window.umami&&window.umami.track)window.umami.track(n,{word:w})}catch(e){}}
 function trackWords(t){
  const ws=(t.toLowerCase().match(/[a-z]+/g)||[]).slice(0,12);
- ws.forEach(w=>{if(STOP.has(w))return;if(find(w))track("word/"+w);else if(TRACK_UNKNOWN&&ws.length===1&&w.length<=20)track("unknown/"+w)});
+ ws.forEach(w=>{if(STOP.has(w))return;if(find(w))track("word",w);else if(TRACK_UNKNOWN&&ws.length===1&&w.length<=20)track("unknown-word",w)});
 }
 let full="",typing=false;
 function typeOut(done){

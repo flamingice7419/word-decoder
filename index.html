@@ -987,9 +987,9 @@ const REQUEST_URL="https://docs.google.com/forms/d/e/1FAIpQLSdQCmEHerk83QtT38D42
 const REQS=[];
 // Analytics (Umami Cloud, free plan). Paste ONLY the Website ID between the quotes (letters, numbers and dashes).
 // Do NOT paste the whole tracking code snippet from Umami. That breaks the page.
-const UMAMI_ID="";
+const UMAMI_ID="099a30c4-06d5-473c-9f6d-eac78352abb1";
 // Set to true to also count single words people type that are NOT in the word magazine.
-const TRACK_UNKNOWN=false;
+const TRACK_UNKNOWN=true;
 if(UMAMI_ID){const s=document.createElement("script");s.defer=true;s.src="https://cloud.umami.is/script.js";s.setAttribute("data-website-id",UMAMI_ID);document.head.appendChild(s)}
 const $=id=>document.getElementById(id);
 let lvl=1,theme="fancy",unrep=false;
